@@ -1,0 +1,1 @@
+import{pt as e}from"./index-Cxv99RE1.js";var t=e();function n({children:e,className:n=``,...r}){return(0,t.jsx)(`div`,{className:`ui-card ${n}`,...r,children:e})}export{n as t};

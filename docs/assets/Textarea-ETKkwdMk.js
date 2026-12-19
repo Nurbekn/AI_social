@@ -1,0 +1,1 @@
+import{_t as e,gt as t,pt as n}from"./index-Cxv99RE1.js";var r=e(t(),1),i=n(),a=(0,r.forwardRef)(function({className:e=``,...t},n){return(0,i.jsx)(`textarea`,{ref:n,className:`ui-textarea ${e}`,...t})});export{a as t};

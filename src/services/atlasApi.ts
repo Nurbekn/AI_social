@@ -1,5 +1,6 @@
 import type { CreativeState } from './visualBriefApi';
-import { apiRequest, ApiError } from './apiClient';
+import { apiRequest, ApiError, isDemoMode } from './apiClient';
+import { streamDemoAtlasPlan } from './demoMockApi';
 import type { ModelPreference } from '../types/model';
 
 export interface AtlasCommand {
@@ -49,6 +50,7 @@ export async function streamAtlasPlan(
   onEvent: (event: AtlasStreamEvent) => void,
   signal?: AbortSignal,
 ): Promise<AtlasPlan> {
+  if (isDemoMode()) return streamDemoAtlasPlan(command, onEvent);
   const timeoutSignal = AbortSignal.timeout(180000);
   const requestSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal;
   const response = await fetch('/api/atlas/stream', {

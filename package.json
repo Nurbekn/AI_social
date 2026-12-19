@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:pages": "vite build --base=/AI_social/ --outDir=docs --emptyOutDir=false",
     "lint": "eslint .",
     "preview": "vite preview",
     "build:backend": "npm --prefix backend run build",

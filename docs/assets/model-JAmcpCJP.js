@@ -1,0 +1,1 @@
+import{at as e}from"./index-Cxv99RE1.js";var t={name:`arrow-up`,size:24,node:[[`path`,{d:`m5 12 7-7 7 7`,key:`hav0vg`}],[`path`,{d:`M12 19V5`,key:`x0mq9r`}]]};t.node;var n=e(t),r=[`auto`,`gpt`,`gemini`],i={auto:`Auto`,gpt:`GPT`,gemini:`Gemini`};export{i as n,n as r,r as t};

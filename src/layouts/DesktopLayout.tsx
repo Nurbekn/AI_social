@@ -5,6 +5,7 @@ import { Header } from './Header';
 import { Sidebar } from './Sidebar';
 import { ErrorBoundary } from '../components/common/ErrorBoundary';
 import { PageLoading } from '../components/common/PageLoading';
+import { isDemoMode } from '../services/apiClient';
 import './layout.css';
 
 export function DesktopLayout() {
@@ -36,6 +37,25 @@ export function DesktopLayout() {
     {mobileOpen && <button className="sidebar-backdrop" aria-label="Menyuni yopish" onClick={() => setMobileOpen(false)} />}
     <Sidebar hidden={hidden} onNavigate={() => setMobileOpen(false)} />
     <div className="desktop-workspace">
+      {isDemoMode() && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '10px',
+            padding: '6px 14px',
+            fontSize: '12px',
+            fontWeight: 600,
+            color: '#e0f2fe',
+            background: 'linear-gradient(90deg, rgba(6,182,212,0.22), rgba(139,92,246,0.22))',
+            borderBottom: '1px solid rgba(6,182,212,0.32)',
+          }}
+        >
+          <span>✨ Jonli Demo (GitHub Pages)</span>
+          <span style={{ opacity: 0.75, fontWeight: 400 }}>· Ma’lumotlar namuna rejimida ko‘rsatilmoqda</span>
+        </div>
+      )}
       <Header collapsed={hidden} onToggleSidebar={mobile ? () => setMobileOpen(open => !open) : toggleSidebar} />
       <main className="desktop-content">
         <ErrorBoundary key={location.pathname}><Suspense fallback={<PageLoading />}><Outlet /></Suspense></ErrorBoundary>
