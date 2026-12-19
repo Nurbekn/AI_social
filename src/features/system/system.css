@@ -1,0 +1,29 @@
+.system-page { display: flex; flex-direction: column; gap: var(--space-5); max-width: 1100px; margin-inline: auto; }
+.system-header, .system-actions, .system-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); }
+.system-header, .system-row { justify-content: space-between; }
+.system-header h1 { font-size: var(--font-2xl); font-weight: 600; }
+.system-header p, .system-panel p { color: var(--text-secondary); line-height: 1.6; }
+.system-panel { display: flex; flex-direction: column; gap: var(--space-4); }
+.system-panel h2 { display: flex; align-items: center; gap: var(--space-2); font-size: var(--font-lg); font-weight: 500; }
+.system-panel h2 svg { color: var(--accent); }
+.system-row { padding-block: var(--space-3); border-bottom: 1px solid var(--border-color); }
+.system-row:last-child { border-bottom: none; }
+.system-provider { display: flex; flex-direction: column; gap: var(--space-1); }
+.system-health { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--font-sm); color: var(--text-muted); }
+.system-health-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.system-health[data-status="healthy"] { color: var(--success); }
+.system-health[data-status="error"] { color: var(--danger); }
+.system-health[data-status="offline"] { color: var(--warning); }
+.system-value { font-size: var(--font-xl); font-weight: 500; }
+.system-emergency h2, .system-emergency h2 svg { color: var(--danger); }
+.system-panel small, .system-notice { color: var(--text-muted); font-size: var(--font-sm); }
+.system-footer { display: flex; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-3); color: var(--text-muted); font-size: var(--font-xs); }
+.desktop-details { display: grid; grid-template-columns: minmax(8rem, auto) minmax(0, 1fr); gap: var(--space-2) var(--space-4); }
+.desktop-details dd { margin: 0; overflow-wrap: anywhere; }
+.system-panel select, .system-panel input:not([type="checkbox"]) {
+  color: var(--text-primary); background: var(--bg-surface); border: 1px solid var(--border-color);
+  padding: var(--space-2); border-radius: 0.375rem; max-width: 100%;
+}
+.system-panel input[type="number"] { width: 4.5rem; }
+
+.desktop-usage { display: contents; }

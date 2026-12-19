@@ -1,0 +1,19 @@
+{
+  "stylize": "dark_noir",
+  "clips": [
+    {
+      "id": "0b4e4b11-9ecb-48a5-9dea-471d56ae151f",
+      "filename": "0b4e4b11-9ecb-48a5-9dea-471d56ae151f.mp4",
+      "title": "end",
+      "role": "outro",
+      "createdAt": "2026-12-19T15:00:39.226Z"
+    },
+    {
+      "id": "d1b5025c-54f6-4bd7-ade7-8161cd5db129",
+      "filename": "d1b5025c-54f6-4bd7-ade7-8161cd5db129.mp4",
+      "title": "kirish",
+      "role": "hook",
+      "createdAt": "2026-12-19T15:00:32.693Z"
+    }
+  ]
+}

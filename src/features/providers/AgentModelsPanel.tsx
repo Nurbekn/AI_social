@@ -1,0 +1,12 @@
+import { useEffect, useState } from 'react';
+import { Save, Cpu } from 'lucide-react';
+import { agentApi, type BackendAgent } from '../../services/agentApi';
+import { InlineError } from '../../components/common/InlineError';
+import { AgentModelFields, type ModelSelection } from '../agents/AgentModelFields';
+export function AgentModelsPanel({ agentId }: { agentId?: string }) {
+ const [agents,setAgents]=useState<BackendAgent[]>([]); const [selected,setSelected]=useState(''); const [value,setValue]=useState<ModelSelection>({model:'AUTO',modelId:null}); const [busy,setBusy]=useState(false); const [error,setError]=useState(''); const [saved,setSaved]=useState(false);
+ useEffect(()=>{let active=true;agentApi.list().then(items=>{if(!active)return;setAgents(items);const agent=items.find(a=>a.id===agentId)??items.find(a=>a.catalogKey==='atlas')??items[0];if(agent){setSelected(agent.id);setValue({model:agent.model,modelId:agent.modelId});}}).catch(()=>{if(active)setError('Agentlar yuklanmadi.');});return()=>{active=false;};},[agentId]);
+ function selectAgent(id:string){const agent=agents.find(a=>a.id===id);if(!agent)return;setSelected(id);setValue({model:agent.model,modelId:agent.modelId});setSaved(false);setError('');}
+ async function save(){if(!selected||busy)return;setBusy(true);setError('');setSaved(false);try{const updated=await agentApi.updateModel(selected,value.model,value.modelId);setAgents(items=>items.map(agent=>agent.id===updated.id?updated:agent));setValue({model:updated.model,modelId:updated.modelId});setSaved(true);}catch(error){setError(error instanceof Error?error.message:'Model sozlamasi saqlanmadi.');}finally{setBusy(false);}}
+ return <section className="settings-card"><div className="integration-heading"><Cpu color="#a78bfa" size={26}/><div><h3>Agent modellari</h3><p>Har bir agent uchun AI modelini belgilang.</p></div></div>{!agentId&&<select className="settings-input" aria-label="Agent" value={selected} disabled={busy} onChange={event=>selectAgent(event.target.value)}>{agents.map(agent=><option key={agent.id} value={agent.id}>{agent.name}</option>)}</select>}{selected&&<AgentModelFields value={value} disabled={busy} onChange={data=>{setValue(data);setSaved(false);}}/>}<button className="settings-button settings-primary" disabled={!selected||busy} onClick={()=>void save()}><Save size={17}/>{busy?'Saqlanmoqda...':'Saqlash'}</button><InlineError message={error}/>{saved&&<p className="settings-success">Agent modeli saqlandi.</p>}</section>;
+}

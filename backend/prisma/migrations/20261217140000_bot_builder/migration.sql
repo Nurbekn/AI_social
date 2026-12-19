@@ -1,0 +1,5 @@
+ALTER TABLE "TelegramCommunityConfig"
+ADD COLUMN "welcomeText" TEXT NOT NULL DEFAULT '',
+ADD COLUMN "menu" JSONB NOT NULL DEFAULT '[]',
+ADD COLUMN "trendsText" TEXT NOT NULL DEFAULT '',
+ADD COLUMN "resourcesText" TEXT NOT NULL DEFAULT '';

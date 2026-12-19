@@ -1,0 +1,982 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum AgentStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum ModelPreference {
+  AUTO
+  GPT
+  GEMINI
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  EXPIRED
+  EXECUTED
+  FAILED
+}
+
+model Agent {
+  roleSpec             Json?
+  roleRevision         Int             @default(1)
+  intelligenceMemories AgentMemory[]
+  id                   String          @id @default(uuid())
+  catalogKey           String?         @unique
+  legacyKey            String?         @unique
+  legacyImportHash     String?
+  responsibilities     String[]        @default([])
+  name                 String
+  description          String
+  department           String
+  systemPrompt         String
+  promptRevision       Int             @default(1)
+  model                ModelPreference @default(AUTO)
+  modelId              String?
+  status               AgentStatus     @default(ACTIVE)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  conversations  Conversation[]
+  promptVersions PromptVersion[]
+  runs           AgentRun[]
+}
+
+model Conversation {
+  id      String @id @default(uuid())
+  title   String @default("Yangi suhbat")
+  agentId String
+
+  agent Agent @relation(fields: [agentId], references: [id], onDelete: Restrict)
+
+  messages   Message[]
+  atlasTurns AtlasTurn[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([agentId])
+}
+
+model Message {
+  id             String      @id @default(uuid())
+  conversationId String
+  role           MessageRole
+  content        String
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+model PromptVersion {
+  id         String   @id @default(uuid())
+  agentId    String
+  revision   Int
+  prompt     String
+  agent      Agent    @relation(fields: [agentId], references: [id], onDelete: Restrict)
+  archivedAt DateTime @default(now())
+
+  @@unique([agentId, revision])
+}
+
+model Approval {
+  payload          Json?
+  sourceRequestId  String?        @unique
+  id               String         @id @default(uuid())
+  action           String
+  agentId          String
+  proposedPrompt   String
+  expectedRevision Int
+  reason           String
+  status           ApprovalStatus @default(PENDING)
+
+  createdAt  DateTime  @default(now())
+  expiresAt  DateTime
+  decidedAt  DateTime?
+  executedAt DateTime?
+
+  @@index([status, expiresAt])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  actor      String
+  action     String
+  targetId   String
+  approvalId String?
+  details    Json
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([targetId])
+}
+
+enum AtlasTurnStatus {
+  PENDING
+  COMPLETED
+  DEFERRED
+  FAILED
+}
+
+model AtlasTurn {
+  requestId       String          @id
+  execution       Json?
+  conversationId  String
+  message         String
+  modelPreference String
+  reply           String?
+  provider        String?
+  model           String?
+  status          AtlasTurnStatus @default(PENDING)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([conversationId, createdAt])
+}
+
+enum AgentRunStatus {
+  BLOCKED
+  RUNNING
+  COMPLETED
+  FAILED
+  DEFERRED
+}
+
+model AgentRun {
+  brandId             String?
+  result              Json?
+  runtimeAudit        Json?
+  contextKey          String?
+  requestedPreference String?
+  id                  String         @id @default(uuid())
+  requestId           String         @unique
+  agentId             String
+  task                String
+  output              String?
+  provider            String?
+  model               String?
+  promptRevision      Int
+  status              AgentRunStatus @default(RUNNING)
+  error               String?
+
+  agent Agent @relation(fields: [agentId], references: [id], onDelete: Restrict)
+
+  createdAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  @@index([agentId, createdAt])
+  @@index([status])
+}
+
+model ContentDraft {
+  automaticHold Boolean @default(false)
+  id               String   @id @default(uuid())
+  copyRunId        String   @unique
+  designerRunId    String?  @unique
+  topic            String
+  brand            String
+  format           String
+  text             String
+  image            Bytes?
+  platform         String?
+  editorialBriefId String?
+  sourceUrls       String[] @default([])
+  sourceIds        String[] @default([])
+  productionTaskId String?  @unique
+  visualBriefs     VisualBriefRevision[]
+  studioProjects   StudioProject[]
+  publishingProjectId String?
+  publishingTaskId String?
+  publishingTextOnly Boolean @default(false)
+  recommendedMedia String?
+  publishingProject StudioProject? @relation("StudioPublication", fields: [publishingProjectId], references: [id], onDelete: Restrict)
+  opportunityId    String?
+  language         String?
+  copyRevision     Int      @default(1)
+  activeImageId    String?  @unique
+  activeImage      DraftImageAsset? @relation("ActiveDraftImage", fields: [activeImageId], references: [id], onDelete: SetNull)
+  imageAssets      DraftImageAsset[] @relation("DraftImageHistory")
+  revision         Int      @default(1)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([createdAt])
+}
+
+model DraftImageAsset {
+  id                 String @id @default(uuid())
+  requestId          String @unique
+  requestFingerprint String
+  draftId            String
+  kind               String
+  status             String
+  draftRevision      Int
+  appliedRevision    Int?
+  visualRevision     Int?
+  prompt             String?
+  provider           String?
+  model              String?
+  sourceUrl          String?
+  width              Int
+  height             Int
+  watermark          String?
+  watermarkPosition  String?
+  bytes              Bytes?
+  detail             String?
+  createdAt          DateTime @default(now())
+  draft              ContentDraft @relation("DraftImageHistory", fields: [draftId], references: [id], onDelete: Cascade)
+  activeFor          ContentDraft? @relation("ActiveDraftImage")
+
+  @@index([draftId, createdAt])
+}
+
+model VisualBriefRevision {
+  id                  String       @id @default(uuid())
+  draftId             String
+  revision            Int
+  draftRevision       Int
+  brandRevision       Int
+  brandId             String
+  designerRunId       String
+  agentPromptRevision Int
+  workflowTaskId      String?      @unique
+  brief               Json
+  sources             Json
+  createdAt           DateTime     @default(now())
+  draft               ContentDraft @relation(fields: [draftId], references: [id], onDelete: Cascade)
+
+  @@unique([draftId, revision])
+}
+
+model BrandProfile {
+  office BrandOffice?
+  researchPriorities Json?
+  intelligenceMemories AgentMemory[]
+  id                   String        @id @default(uuid())
+  name                 String
+  audience             String
+  tone                 String
+  language             String
+  keywords             String[]
+  rules                String
+  revision             Int           @default(1)
+  briefs               MarketBrief[]
+  studioProjects       StudioProject[]
+  notes                MemoryNote[]
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+}
+
+model MarketBrief {
+  id             String       @id @default(uuid())
+  brandId        String
+  brandRevision  Int
+  brandContext   String
+  evidence       String
+  sourceUrls     String[]
+  researchRunId  String       @unique
+  trendRunId     String       @unique
+  analysis       String
+  recommendation String
+  brand          BrandProfile @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  createdAt      DateTime     @default(now())
+
+  @@index([brandId, createdAt])
+}
+
+model ResearchItem {
+  sourceId      String?
+  originalUrl   String?
+  canonicalUrl  String?   @unique
+  fingerprint   String?
+  clusterKey    String?
+  language      String?
+  region        String?
+  tags          String[]  @default([])
+  mediaUrls     String[]  @default([])
+  eventDate     String?
+  retrieval     String    @default("LEGACY")
+  provenance    Json?
+
+  id          String    @id @default(uuid())
+  source      String
+  url         String    @unique
+  title       String
+  summary     String
+  publishedAt DateTime?
+  collectedAt DateTime  @default(now())
+
+  @@index([publishedAt])
+  @@index([source])
+  @@index([fingerprint])
+  @@index([sourceId, collectedAt])
+}
+
+model ContentMetric {
+  id         String   @id @default(uuid())
+  draftId    String
+  platform   String
+  views      Int?
+  reactions  Int?
+  comments   Int?
+  shares     Int?
+  source     String   @default("manual")
+  capturedAt DateTime @default(now())
+  collectedAt DateTime @default(now())
+
+  publicationId String?
+  snapshotKey String? @unique
+  provenance String?
+  reach Int?
+  saves Int?
+  videoViews Int?
+  watchSeconds Int?
+  retentionPercent Float?
+  profileInteractions Int?
+
+  @@index([publicationId, capturedAt])
+  @@index([draftId, platform, capturedAt])
+}
+
+model CommunityReply {
+  signalId String?
+  status String @default("proposed")
+  id         String   @id @default(uuid())
+  brandId    String
+  platform   String
+  comment    String
+  reply      String
+  agentRunId String   @unique
+  createdAt  DateTime @default(now())
+}
+
+enum PublicationStatus {
+  PENDING
+  PUBLISHING
+  PUBLISHED
+  FAILED
+  UNCERTAIN
+}
+
+model Publication {
+  id            String               @id @default(uuid())
+  draftId       String
+  draftRevision Int
+  platform      String
+  targetId      String
+  externalId    String?
+  status        PublicationStatus
+  publishedAt   DateTime?
+  createdAt     DateTime             @default(now())
+  attempts      PublicationAttempt[]
+
+  @@unique([draftId, platform, targetId])
+  @@index([status])
+}
+
+model PublicationAttempt {
+  id             String            @id @default(uuid())
+  publicationId  String
+  sequence       Int
+  publication    Publication       @relation(fields: [publicationId], references: [id], onDelete: Restrict)
+  status         PublicationStatus @default(PENDING)
+  policyRevision Int
+  autonomous     Boolean
+  leaseExpiresAt DateTime?
+  reservedAt     DateTime?
+  submittedAt    DateTime?
+  completedAt    DateTime?
+  externalId     String?
+  reason         String?
+  retryable      Boolean           @default(false)
+  createdAt      DateTime          @default(now())
+
+  @@unique([publicationId, sequence])
+  @@index([status, leaseExpiresAt])
+  @@index([reservedAt])
+}
+
+enum OperatingMode {
+  COPILOT
+  AUTONOMOUS
+}
+
+model AutomationPolicy {
+  officePaused Boolean @default(true)
+  id             String        @id
+  mode           OperatingMode @default(COPILOT)
+  autoPublish    Boolean       @default(false)
+  emergencyStop  Boolean       @default(false)
+  dailyPostLimit Int           @default(2)
+  revision       Int           @default(1)
+  updatedAt      DateTime      @updatedAt
+  setupCompleted        Boolean   @default(false)
+  setupCompletedAt      DateTime?
+  setupBrandId           String?
+  setupChannels          String[]  @default([])
+  setupPublishTimes      String[]  @default([])
+  setupPrimaryTargetId   String?
+  setupChannelSchedules Json?
+  setupAllowTextOnly     Boolean   @default(false)
+  setupOwnerAlerts       Boolean   @default(false)
+  setupAutoRender        Boolean   @default(false)
+  researchIntervalHours Int       @default(4)
+  nextResearchAt         DateTime?
+}
+
+model MemoryNote {
+  id         String       @id @default(uuid())
+  brandId    String
+  category   String
+  content    String
+  archivedAt DateTime?
+  brand      BrandProfile @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  createdAt  DateTime     @default(now())
+
+  @@index([brandId, category, createdAt])
+}
+
+enum JobStatus {
+  WAITING
+  READY
+  RUNNING
+  COMPLETED
+  PARTIAL
+  FAILED
+  DEFERRED
+  UNKNOWN
+  CANCELLED
+}
+
+model ScheduledJob {
+  officeKey String? @unique
+  officeRepeatDays Int?
+  officeClock String?
+  officeLanguage String?
+  collectionAttempts Int @default(0)
+  repeatDailyTimezone String?
+  id             String    @id @default(uuid())
+  kind           String
+  agentId        String?
+  brandId        String?
+  task           String?
+  noteIds        String[]  @default([])
+  draftId        String?
+  draftRevision  Int?
+  targetId       String?
+  policyRevision Int?
+  runAt          DateTime
+  autoRun        Boolean   @default(false)
+  status         JobStatus @default(WAITING)
+  agentRunId     String?
+  summary        String?
+  createdAt      DateTime  @default(now())
+  startedAt      DateTime?
+  completedAt    DateTime?
+  leaseToken     String?
+  leaseExpiresAt DateTime?
+
+  @@index([status, runAt])
+  @@index([status, leaseExpiresAt])
+}
+
+enum AtlasActionStatus {
+  PENDING
+  EXECUTED
+  CANCELLED
+}
+
+model AtlasActionProposal {
+  id          String   @id @default(uuid())
+  requestId   String   @unique
+  commandText String
+  action      String
+  runAt       DateTime
+
+  status    AtlasActionStatus @default(PENDING)
+  jobId     String?
+  expiresAt DateTime
+
+  createdAt DateTime @default(now())
+
+  @@index([status, expiresAt])
+}
+
+model ProviderQuota {
+  provider      String     @id
+  requests      DateTime[] @default([])
+  cooldownUntil DateTime?
+}
+
+model AgentMemory {
+  id         String        @id @default(uuid())
+  agentId    String?
+  brandId    String?
+  kind       String
+  content    String
+  provenance String
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  archivedAt DateTime?
+  agent      Agent?        @relation(fields: [agentId], references: [id], onDelete: Restrict)
+  brand      BrandProfile? @relation(fields: [brandId], references: [id], onDelete: Restrict)
+
+  @@index([agentId, brandId, archivedAt])
+}
+
+enum WorkflowTaskStatus {
+  QUEUED
+  WAITING_DEPENDENCY
+  WAITING_APPROVAL
+  RUNNING
+  DEFERRED
+  PAUSED
+  COMPLETED
+  FAILED
+  CANCELLED
+  INTERRUPTED
+}
+
+model WorkflowPlan {
+  officeManaged Boolean @default(false)
+  intelligence Json?
+  creativeDraftId String?
+
+  id        String         @id @default(uuid())
+  requestId String         @unique
+  command   String
+  objective String
+  startedAt DateTime?
+  brandId   String?
+  createdAt DateTime       @default(now())
+  tasks     WorkflowTask[]
+
+  @@index([creativeDraftId, createdAt])
+}
+
+model WorkflowTask {
+  artifact       Json?
+  operation      String?
+
+  id             String             @id @default(uuid())
+  workflowId     String
+  key            String
+  agentId        String
+  description    String
+  deliverable    String
+  criteria       String
+  priority       Int                @default(0)
+  dependencies   String[]
+  inputRunIds    String[]
+  status         WorkflowTaskStatus @default(QUEUED)
+  runAt          DateTime           @default(now())
+  attempts       Int                @default(0)
+  revisions      Int                @default(0)
+  requestId      String?
+  runId          String?
+  detail         String?
+  reviewRunId    String?
+  feedback       String?
+  leaseExpiresAt DateTime?
+  workflow       WorkflowPlan       @relation(fields: [workflowId], references: [id], onDelete: Restrict)
+  events         WorkflowEvent[]
+
+  @@unique([workflowId, key])
+  @@index([status, runAt])
+}
+
+model WorkflowEvent {
+  id         String             @id @default(uuid())
+  taskId     String
+  status     WorkflowTaskStatus
+  attempt    Int
+  requestId  String?
+  runId      String?
+  detail     String?
+  createdAt  DateTime           @default(now())
+  task       WorkflowTask       @relation(fields: [taskId], references: [id], onDelete: Restrict)
+
+  @@index([taskId, createdAt])
+}
+
+model PublicationBlackout {
+  startsAt DateTime @id
+  endsAt   DateTime
+}
+
+model ResearchSource {
+  id             String   @id @default(uuid())
+  name           String
+  url            String   @unique
+  hostname       String
+  adapter        String
+  category       String
+  enabled        Boolean  @default(false)
+  validatedAt    DateTime?
+  language       String?
+  region         String?
+  tags           String[] @default([])
+  freshnessHours Int      @default(24)
+  lastAttemptAt  DateTime?
+  lastSuccessAt  DateTime?
+  nextAttemptAt  DateTime?
+  leaseToken     String?
+  leaseExpiresAt DateTime?
+  etag           String?
+  lastModified   String?
+  failures       Int      @default(0)
+  status         String   @default("PROPOSED")
+  error          String?
+  createdAt      DateTime @default(now())
+
+  @@index([enabled, nextAttemptAt])
+  @@index([hostname, lastAttemptAt])
+}
+
+model ContentOpportunity {
+  ownerReviewedFeedback Boolean @default(false)
+  urgent      Boolean  @default(false)
+  id          String   @id @default(uuid())
+  brandId     String
+  taskId      String
+  runId       String
+  topic       String
+  topicKey    String
+  rationale   String
+  audience    String
+  platform    String
+  format      String
+  angle       String
+  evidenceIds String[]
+  startDate   String
+  endDate     String
+  timezone    String
+  risks       String[]
+  createdAt   DateTime @default(now())
+
+  @@unique([brandId, topicKey])
+  @@index([brandId, createdAt])
+  @@index([taskId])
+}
+
+model ScheduledPublicationSlot {
+  id          String   @id
+  brandId     String
+  platform    String
+  scheduledAt DateTime
+  draftId     String?
+  status      String   @default("CLAIMED")
+  createdAt   DateTime @default(now())
+
+  @@index([brandId, scheduledAt])
+}
+
+model OwnerAlertDelivery {
+  id        String   @id
+  status    String   @default("CLAIMED")
+  createdAt DateTime @default(now())
+}
+
+model StudioProject {
+  id         String @id @default(uuid())
+  kind       String
+  title      String
+  brandId    String
+  draftId    String?
+  platform   String
+  language   String
+  source     Json?
+  evidence   String[] @default([])
+  archived   Boolean @default(false)
+  revision   Int @default(1)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  versions   StudioRevision[]
+  publicationDrafts ContentDraft[] @relation("StudioPublication")
+  brand      BrandProfile @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  draft      ContentDraft? @relation(fields: [draftId], references: [id], onDelete: Restrict)
+
+  @@index([archived, updatedAt])
+}
+
+model StudioRevision {
+  projectId String
+  number    Int
+  spec      Json
+  source    Json?
+  createdAt DateTime @default(now())
+  project   StudioProject @relation(fields: [projectId], references: [id], onDelete: Restrict)
+
+  @@id([projectId, number])
+}
+
+model BrandOffice {
+  brandId String @id
+  brand BrandProfile @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  mode OperatingMode @default(COPILOT)
+  paused Boolean @default(false)
+  reserveTarget Int @default(0)
+  freshnessDays Int @default(7)
+  dailyPostLimit Int @default(2)
+  channel String @default("telegram")
+  language String @default("en")
+  dailyWorkflowBudget Int @default(1)
+  preferredFormats String[] @default([])
+  priorityTopics String[] @default([])
+  preferEvergreen Boolean @default(false)
+  revision Int @default(1)
+}
+
+model OfficeInboxItem {
+  id String @id @default(uuid())
+  dedupeKey String @unique
+  kind String
+  priority String
+  title String
+  message String
+  origin String
+  reference String?
+  evidence Json?
+  nextAction String
+  status String @default("unread")
+  snoozedUntil DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([status, createdAt])
+}
+
+model BrandOnboarding {
+  id String @id @default(uuid())
+  proposal Json
+  brandId String?
+  createdAt DateTime @default(now())
+}
+
+model AudienceSnapshot {
+  id String @id @default(uuid())
+  brandId String
+  platform String
+  account String
+  source String
+  provenance String
+  followers Int
+  capturedAt DateTime
+  @@unique([brandId, platform, account, source, capturedAt])
+  @@index([brandId, capturedAt])
+}
+
+model GrowthExperiment {
+  id String @id @default(uuid())
+  brandId String
+  platform String
+  title String
+  hypothesis String
+  metric String
+  baseline String
+  variants String[]
+  windowHours Int
+  minimumSample Int
+  confounders String
+  status String @default("proposed")
+  assignments Json @default("{}")
+  result Json?
+  createdAt DateTime @default(now())
+  @@index([brandId, createdAt])
+}
+
+model GrowthStrategy {
+  id String @id @default(uuid())
+  brandId String
+  proposal Json
+  status String @default("proposed")
+  reviewAt DateTime
+  memoryId String?
+  createdAt DateTime @default(now())
+  @@index([brandId, createdAt])
+}
+
+model CommunitySignal {
+  id String @id @default(uuid())
+  brandId String
+  platform String
+  discussion String
+  externalId String
+  publicationId String?
+  occurredAt DateTime
+  category String
+  topic String
+  summary String
+  status String @default("open")
+  source String @default("owner")
+  proposalId String?
+  createdAt DateTime @default(now())
+  @@unique([brandId, platform, discussion, externalId])
+  @@index([brandId, createdAt])
+}
+
+model CommunityPolicy {
+  brandId String @id
+  mode String @default("disabled")
+  audienceLearning Boolean @default(false)
+}
+
+model ModelRoutingPolicy {
+  id              String          @id @default("owner")
+  primary         ModelPreference @default(GPT)
+  primaryModelId  String?
+  fallback        ModelPreference? @default(GEMINI)
+  fallbackModelId String?
+  gptConfirmedProfileId String?
+}
+
+model MeetingSession {
+  id             String    @id @default(uuid())
+  topic          String
+  participantIds String[]
+  status         String    @default("ACTIVE")
+  transcript     Json      @default("[]")
+  createdAt      DateTime  @default(now())
+  endedAt        DateTime?
+
+  @@index([createdAt])
+  @@index([status])
+}
+
+model IntegrationTarget {
+  platform String @id
+  targetId String
+}
+
+model TelegramCommunityConfig {
+  id        String   @id @default("owner")
+  enabled   Boolean  @default(false)
+  privateDM Boolean  @default(false)
+  secretaryMode        Boolean @default(false)
+  businessConnectionId String?
+  businessOwnerId      String?
+  businessCanReply     Boolean @default(false)
+  brandId   String?
+  revision  Int      @default(1)
+  since     DateTime @default(now())
+  welcomeText   String @default("")
+  menu          Json   @default("[]")
+  trendsText    String @default("")
+  resourcesText String @default("")
+}
+
+model TelegramCommunityMessage {
+  id          String   @id @default(uuid())
+  brandId     String
+  chatId      String
+  messageId   Int
+  senderId    String
+  scope       String
+  businessConnectionId String?
+  text        String
+  context     String?
+  reply       String?
+  provider    String?
+  reason      String?
+  status      String   @default("QUEUED")
+  attempts    Int      @default(0)
+  nextAt      DateTime @default(now())
+  receivedAt  DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([chatId, messageId])
+  @@index([status, nextAt])
+  @@index([chatId, senderId, createdAt])
+}
+
+model TelegramApprovedChat {
+  chatId    String   @id
+  title     String
+  chatType  String   @default("supergroup")
+  addedBy   String?
+  status    String   @default("PENDING") // PENDING | APPROVED | DENIED
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model InstagramCommunityConfig {
+  id        String   @id @default("owner")
+  enabled   Boolean  @default(false)
+  accountId String?
+  brandId   String?
+  since     DateTime @default(now())
+  revision  Int      @default(1)
+}
+
+model InstagramCommunityReply {
+  id         String   @id @default(uuid())
+  accountId  String
+  brandId    String
+  postId     String
+  commentId  String
+  text       String
+  context    String?
+  reply      String?
+  provider   String?
+  reason     String?
+  externalId String?
+  status     String   @default("QUEUED")
+  attempts   Int      @default(0)
+  nextAt     DateTime @default(now())
+  receivedAt DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([accountId, commentId])
+  @@index([status, nextAt])
+}
+
+model GoogleModelQuota {
+  model         String    @id
+  day           String
+  dailyRequests Int       @default(0)
+  minuteEvents  Json      @default("[]")
+  cooldownUntil DateTime?
+}
+
+model PublicResearchAiCache {
+  key       String   @id
+  model     String
+  result    Json
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([expiresAt])
+  @@index([model])
+}
+
+model TaskModelOverride {
+  task          String   @id
+  geminiModelId String?
+  gptModelId    String?
+  updatedAt     DateTime @updatedAt
+}

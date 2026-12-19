@@ -1,0 +1,18 @@
+[Unit]
+Description=AI OS V2 Background Service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/ai-os-v2/backend
+
+Environment=NODE_ENV=production
+Environment=AIOS_WEB_FRONTEND=%h/ai-os-v2/dist
+Environment=AIOS_WEB_MIGRATIONS=%h/ai-os-v2/backend/prisma/migrations
+
+ExecStart=/usr/bin/node dist/src/main.js
+
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

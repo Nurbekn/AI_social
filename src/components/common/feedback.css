@@ -1,0 +1,14 @@
+.page-loading,.page-error { min-height:320px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:14px; padding:30px; }
+.page-loading-icon,.page-error-icon { width:68px; height:68px; display:grid; place-items:center; border-radius:20px; }
+.page-loading-icon { color:var(--accent); background:var(--accent-soft); }
+.page-loading-icon svg { animation:feedback-rotate 2.5s linear infinite; }
+.page-loading strong { font-size:16px; font-weight:600; }
+.page-error-icon { color:var(--warning); background:color-mix(in srgb,var(--warning) 12%,transparent); }
+.page-error h2 { font-size:20px; font-weight:600; }
+.page-loading p,.page-error p { font-size:13px; color:var(--text-muted); max-width:360px; line-height:1.6; }
+.inline-error { display:flex; align-items:center; gap:10px; padding:13px; border-radius:9px; color:var(--danger); background:color-mix(in srgb,var(--danger) 8%,transparent); border:1px solid color-mix(in srgb,var(--danger) 20%,transparent); font-size:13px; }
+.inline-error > svg { flex-shrink:0; }
+.inline-error span { flex:1; overflow-wrap:anywhere; }
+.inline-error button { padding:6px; color:inherit; border:none; background:transparent; cursor:pointer; }
+@keyframes feedback-rotate { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce) { .page-loading-icon svg { animation:none; } }

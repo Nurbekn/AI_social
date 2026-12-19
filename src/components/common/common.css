@@ -1,0 +1,71 @@
+/* Global search trigger */
+.search-trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 240px;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  background: var(--bg-primary);
+  color: var(--text-muted);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  text-align: left;
+}
+.search-trigger:hover { background: var(--bg-hover); }
+.search-trigger span { flex: 1; }
+.search-trigger kbd, .search-close {
+  padding: 2px 6px;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: var(--font-xs);
+}
+.search-dialog {
+  width: min(560px, calc(100vw - 48px));
+  max-height: 75vh;
+  padding: 0;
+  margin: 12vh auto auto;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 30%);
+  overflow: hidden;
+}
+.search-dialog::backdrop { background: rgb(0 0 0 / 45%); backdrop-filter: blur(3px); }
+.search-dialog-content { display: flex; flex-direction: column; max-height: 75vh; }
+.search-dialog-header { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4); color: var(--text-muted); border-bottom: 1px solid var(--border-color); }
+.search-dialog-header input { flex: 1; min-width: 0; background: transparent; color: var(--text-primary); border: none; outline: none; font-size: var(--font-lg); }
+.search-dialog-header:focus-within { box-shadow: inset 0 -1px var(--accent); }
+.search-dialog-header input::placeholder { color: var(--text-muted); }
+.search-results { min-height: 0; overflow-y: auto; padding: var(--space-2); }
+.search-results-label { padding: var(--space-2) var(--space-3); color: var(--text-muted); font-size: var(--font-xs); }
+.search-result { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); color: var(--text-secondary); border-radius: var(--radius-md); cursor: pointer; }
+.search-result.is-selected { background: var(--accent-soft); color: var(--accent); }
+.search-result-info { display: flex; flex-direction: column; flex: 1; gap: 2px; }
+.search-result-info strong { font-size: var(--font-md); font-weight: 500; }
+.search-result-info span { color: var(--text-muted); font-size: var(--font-xs); }
+.search-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding: var(--space-10); color: var(--text-muted); }
+.search-empty strong { color: var(--text-primary); }
+.search-dialog-footer { display: flex; align-items: center; gap: var(--space-5); padding: var(--space-3) var(--space-4); color: var(--text-muted); border-top: 1px solid var(--border-color); font-size: var(--font-xs); }
+@media (max-width: 1000px) { .search-trigger { width: 180px; } }
+
+/* Shared command composer */
+.command-composer { padding: var(--space-2) var(--space-3); border-radius: var(--radius-xl); transition: border-color var(--transition-fast); }
+.command-composer:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.command-input { min-height: 56px; max-height: 200px; background: transparent; border: none; font-size: var(--font-md); }
+.command-input:focus { outline: none; }
+.command-footer { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-1) 0 0; }
+.command-footer > span { color: var(--text-muted); font-size: var(--font-xs); }
+.command-actions { display: flex; gap: var(--space-2); }
+.command-actions .ui-button { width: 38px; height: 38px; padding: 0; }
+.is-spinning { animation: spinner-rotation 800ms linear infinite; }
+@keyframes spinner-rotation { to { transform: rotate(360deg); } }
+
+/* Shared model preference control */
+.model-preference-selector { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); background: var(--bg-elevated); border-radius: var(--radius-md); }
+.model-preference-selector select { background: transparent; color: var(--text-primary); border: 0; cursor: pointer; }
+.composer-shortcut { color: var(--text-muted); font-size: 11px; }

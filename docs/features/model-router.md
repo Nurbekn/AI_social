@@ -1,0 +1,27 @@
+# Model Router
+
+## Runtime Foundation policy
+
+Provider order is task based: AUTO tries Gemini then GPT, while explicit provider selection stays pinned. Each router request carries a task kind. Gemini model candidates are resolved from the connected eligible API IDs and the task registry; Gemma is limited to `short_text`. GPT candidates come only from explicit `GPT_ALLOWED_MODELS` and task-specific `GPT_ROUTE_*` configuration, and Astra is blocked from discovery, assignment and inference. The previous owner-wide primary/fallback policy is no longer used by inference; its PATCH endpoint rejects writes. Settings displays the read-only task registry and eligible model IDs.
+
+Gemini uses the public Gemini Developer API endpoints. [Model discovery](https://aistudio.google.com/api-reference/models) · [Content generation](https://aistudio.google.com/api-reference/generate-content). Enable it only after confirming the project has billing disabled and that the exact `GEMINI_MODEL` is free-tier eligible. Set `ENABLE_GEMINI_INFERENCE`, `GEMINI_FREE_TIER_CONFIRMED` and the SHA-256 fingerprint of the verified API key in `GEMINI_FREE_KEY_SHA256`. The fingerprint binds confirmation to the key. Revoke confirmation before changing project billing or model eligibility. Discovery alone does not establish funding or report actual remaining quota. Antigravity execution stays disabled.
+
+PostgreSQL atomically records per-provider rolling-hour safety reservations and cooldowns across restarts. The guardian protects the owner's 50% reserve when a provider supplies fresh quota windows and a request cost bound. Codex retains its dedicated quota preflight. GPT sharing and Gemini generation currently have no verified remaining-quota percentage exposed to this router. The rolling-hour cap is a safety limit. A provider reset or Retry-After determines cooldown where available, with a bounded retry delay otherwise. Requests defer when no eligible route is available.
+
+Gemini text calls also reserve per-model RPM, TPM and RPD budgets in `GoogleModelQuota`. Daily counters use the America/Los_Angeles calendar day, and local budgets use 100% of the configured per-model limits. This is a reservation cap based on published limits, not a guarantee of remaining Google project quota; provider 429 responses still trigger cooldowns. ChatGPT subscription reserve policy remains unchanged. The `countTokens` response is checked before reserving; once reserved, a request is not refunded if generation fails. `GET /api/providers/gemini/usage` reports local reservations, not Google's live project quota. The schema migration is `20261217230000_google_model_quota`.
+
+The optional public-article Decision Engine is connected to research enrichment but stays disabled with `ENABLE_GOOGLE_DECISIONS=false`. Its candidate IDs are configured in `GEMINI_FREE_DECISION_MODELS`; enabling it requires confirming the exact model and API request contract for the project. It only returns editorial recommendations and cannot publish content.
+
+Public research AI results use `PublicResearchAiCache`, with explicit expiry and indexed model metadata. Article decisions are cached for six hours and embeddings for 30 days. Embedding vectors use 768 dimensions and are only compared when their model IDs match; `gemini-embedding-2` and `gemini-embedding-001` are separate spaces, as described in [Google's Embeddings guide](https://ai.google.dev/gemini-api/docs/embeddings). `ENABLE_GOOGLE_EMBEDDINGS=false` keeps the embedding API disabled until project eligibility is verified. Expired cache cleanup is available through `AiCacheService.cleanup()` and is not currently scheduled.
+
+The legacy primary/fallback policy migration is `20261217180000_model_routing_policy`; its stored rows remain unchanged and do not control inference. Build and backend tests passed. Provider-specific live routing was not exercised. Authenticated model list endpoints require an owner session; unauthenticated local checks return 401.
+
+## Per-task model preferences
+
+`TaskModelOverride` stores optional Gemini and GPT model IDs for each `TaskKind`. The task settings API exposes only currently eligible catalog entries and validates provider allowlists plus the task route before saving. At inference time an override is only moved to the front of the eligible candidate list; unavailable, unapproved, Astra, and task-incompatible models remain unusable. The AI Control Center exposes task routing, local quota reservations, and read-only engine configuration as lazy tabs. The Gemini usage panel reports local reservation counts, not Google's project-wide actual usage.
+
+## Stabilization
+
+The strategy route falls back to Gemini 3.5 Flash Lite when the configured Hydrogen and 3.8 Flash candidates are ineligible. Research prefers 3.8 Flash and 3.6 Flash before that fallback. Setup checks chat, writing, analysis and strategy availability against the eligible catalog. Only the identity-bound, explicitly confirmed free catalog participates, and the adapter excludes Astra.
+
+Gemini 429 responses from token counting or generation set a persistent model cooldown and leave other model candidates eligible. The quota display leads with daily local reservations. GPT retains the owner consent gate and the 50% reserve where a verified quota window is available. Antigravity remains inspection-only pending a verified execution adapter and funding policy.

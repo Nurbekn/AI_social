@@ -1,0 +1,5 @@
+/src/generated/prisma/
+/src/generated/codex/
+.env
+.env.*
+!.env.example
